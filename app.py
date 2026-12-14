@@ -1,10 +1,13 @@
 import os
 import platform
+import threading
 import time
 from datetime import timedelta
 
 import psutil
 from bottle import Bottle, SimpleTemplate, redirect, request, response
+
+from utils.scripts import restart
 
 bottle_app = Bottle()
 
@@ -76,6 +79,7 @@ def index():
     custom = get_custom_modules()
     message = request.params.get("message", "")
     message_type = request.params.get("type", "")
+    restart = request.params.get("restart", "") == "1"
 
     return render_page(
         "overview.html",
@@ -92,6 +96,7 @@ def index():
         custom_count=len(custom),
         message=message,
         message_type=message_type,
+        restart=restart,
     )
 
 
@@ -122,6 +127,22 @@ def delete_module():
         os.remove(custom_path)
         return redirect(f"/modules?message={module_name}+deleted&type=success")
     return redirect("/modules?message=Module+not+found&type=error")
+
+
+@bottle_app.post("/restart")
+def restart_userbot():
+    def do_restart():
+        if "LAVHOST" in os.environ:
+            os.system("lavhost restart")
+            return
+        if os.path.exists("moonlogs.txt"):
+            os.remove("moonlogs.txt")
+        restart()
+
+    # restart() replaces the whole process via os.execvp, so it must run
+    # only after this redirect response has been flushed to the browser.
+    threading.Timer(1.5, do_restart).start()
+    return redirect("/?message=Restarting+userbot...&type=success&restart=1")
 
 
 @bottle_app.get("/logs")

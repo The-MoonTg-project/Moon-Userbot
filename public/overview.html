@@ -1,5 +1,5 @@
 %if message:
-<div class="alert alert-{{message_type}}">{{message}}</div>
+<div class="alert alert-{{message_type}}" {{!'id="restart-alert"' if restart else ''}}>{{message}}</div>
 %end
 
 <div class="grid-2">
@@ -73,9 +73,18 @@
             </svg>
         </div>
 
-        <div class="info-row"><span>Uptime</span><span>{{uptime}}</span></div>
+        <div class="info-row"><span>Uptime</span><span id="uptime-value">{{uptime}}</span></div>
         <div class="info-row"><span>Total Modules</span><span>{{module_count}}</span></div>
         <div class="info-row"><span>Built-in / Custom</span><span>{{builtin_count}} / {{custom_count}}</span></div>
+
+        <div class="card-footer">
+            <form method="POST" action="/restart" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Restart the userbot?')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    Restart
+                </button>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -107,6 +116,8 @@
     var cpuHistory = [];
     var memPercent = {{memory_percent}};
     var gaugeCircumference = 2 * Math.PI * 62;
+    var restartPending = {{'true' if restart else 'false'}};
+    var statsDown = false;
 
     function setGauge(percent) {
         var offset = gaugeCircumference * (1 - Math.min(percent, 100) / 100);
@@ -152,15 +163,48 @@
             var cpuPill = document.getElementById('cpu-pill');
             var memVal = document.getElementById('mem-value');
             var memPill = document.getElementById('mem-pill');
+            var uptimeVal = document.getElementById('uptime-value');
 
             if (cpuVal) cpuVal.innerHTML = data.cpu_percent + '<span class="unit">%</span>';
             if (cpuPill) cpuPill.textContent = data.cpu_percent + '%';
             if (memVal) memVal.innerHTML = data.memory_used + '<span class="unit"> MB</span>';
             if (memPill) memPill.textContent = data.memory_percent + '%';
+            if (uptimeVal) uptimeVal.textContent = data.uptime;
 
             setGauge(data.memory_percent);
-        }).catch(function () {});
+
+            // A successful poll right after failed ones means the process was
+            // replaced and the new one is up: the restart completed.
+            if (restartPending && statsDown) restartRecovered();
+            statsDown = false;
+        }).catch(function () {
+            statsDown = true;
+        });
     }
+
+    function dismissRestartAlert() {
+        var alertEl = document.getElementById('restart-alert');
+        if (!alertEl) return;
+        alertEl.style.transition = 'opacity 0.4s ease';
+        alertEl.style.opacity = '0';
+        setTimeout(function () {
+            if (alertEl.parentNode) alertEl.parentNode.removeChild(alertEl);
+        }, 450);
+    }
+
+    function restartRecovered() {
+        restartPending = false;
+        var alertEl = document.getElementById('restart-alert');
+        if (alertEl) alertEl.textContent = 'Restart completed!';
+        setTimeout(dismissRestartAlert, 4000);
+    }
+
+    setTimeout(function () {
+        if (restartPending && !statsDown) {
+            restartPending = false;
+            dismissRestartAlert();
+        }
+    }, 60000);
 
     cpuHistory.push({{cpu_percent}});
     setGauge(memPercent);
