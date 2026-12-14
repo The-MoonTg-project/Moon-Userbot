@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from pyrogram import Client
+from pyrogram.types import LinkPreviewOptions
 
 from utils import modules_help
 
@@ -76,7 +77,9 @@ class HelpNavigator:
             commands = modules_help[module_name]
             text += f"<b>• {module_name.title()}:</b> {', '.join([f'<code>{prefix + cmd_name.split()[0]}</code>' for cmd_name in commands.keys()])}\n"
         text += f"\n<b>The number of modules in the userbot: {len(modules_help)}</b>"
-        await message.edit(text, disable_web_page_preview=True)
+        await message.edit(
+            text, link_preview_options=LinkPreviewOptions(is_disabled=True)
+        )
 
     def next_page(self) -> bool:
         if self.current_page < self.total_pages:
@@ -163,5 +166,7 @@ class HelpNavigator:
                 )
 
         text += f"\n<b>Tip:</b> <code>{prefix}help [name]</code> for full details"
-        await message.edit(text, disable_web_page_preview=True)
+        await message.edit(
+            text, link_preview_options=LinkPreviewOptions(is_disabled=True)
+        )
         return True

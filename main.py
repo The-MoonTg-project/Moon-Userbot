@@ -18,7 +18,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #     "pip",
-#     "pyrofork==2.3.69",
+#     "kurigram==2.2.28",
 #     "tgcrypto",
 #     "humanize",
 #     "pymongo",
@@ -223,7 +223,7 @@ async def main():
 
     logging.info("Moon-Userbot started!")
 
-    cleanup_task = app.loop.create_task(rentry_cleanup_job())
+    cleanup_task = asyncio.create_task(rentry_cleanup_job())
     server = AsyncWSGIRefServer(host="0.0.0.0", port=config.port)
     webui_task = asyncio.create_task(asyncio.to_thread(server.run, bottle_app))
 
@@ -246,4 +246,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    app.run(main())
+    asyncio.run(main())

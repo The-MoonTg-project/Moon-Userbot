@@ -15,7 +15,9 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
-from pyrogram import Client, filters
+from time import perf_counter
+
+from pyrogram import Client, filters, raw
 from pyrogram.types import Message
 
 from utils import modules_help, prefix
@@ -23,7 +25,9 @@ from utils import modules_help, prefix
 
 @Client.on_message(filters.command(["ping", "p"], prefix) & filters.me)
 async def ping(client: Client, message: Message):
-    latency = await client.ping()
+    start = perf_counter()
+    await client.invoke(raw.functions.Ping(ping_id=0))
+    latency = round((perf_counter() - start) * 1000)
     await message.edit(f"<b>Pong! {latency}ms</b>")
 
 

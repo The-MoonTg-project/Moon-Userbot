@@ -21,7 +21,7 @@ import time
 import aiofiles
 from pyrogram import Client, filters
 from pyrogram.errors import MessageTooLong
-from pyrogram.types import Message
+from pyrogram.types import LinkPreviewOptions, Message
 
 from utils import modules_help, prefix
 from utils.rentry import paste as rentry_paste
@@ -106,11 +106,11 @@ async def openfile(client: Client, message: Message):
         await client.send_message(
             "me",
             f"Here's your edit code for Url: {rentry_url}\nEdit code:  <code>{edit_code}</code>",
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
         await ms.edit_text(
             f"<b>File Name:</b> <code>{file_name[0]}</code>\n<b>Size:</b> <code>{file_size} bytes</code>\n<b>Last Modified:</b> <code>{last_modified}</code>\n<b>Content:</b> {rentry_url}\n<b>Note:</b> <code>Edit Code has been sent to your saved messages</code>",
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
 
     except Exception as e:

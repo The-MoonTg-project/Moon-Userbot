@@ -55,7 +55,7 @@ class PeerReaction(Object):
         self.my = my
 
     @staticmethod
-    def _parse(
+    async def _parse(
         client: "pyrogram.Client",
         peer_reaction: "raw.types.MessagePeerReaction",
         users: Dict[int, "raw.types.User"],
@@ -68,15 +68,15 @@ class PeerReaction(Object):
         sender_chat = None
 
         if isinstance(peer_reaction.peer_id, raw.types.PeerUser):
-            from_user = types.User._parse(
+            from_user = await types.User._parse(
                 client, users.get(peer_reaction.peer_id.user_id)
             )
         elif isinstance(peer_reaction.peer_id, raw.types.PeerChannel):
-            sender_chat = types.Chat._parse_channel_chat(
+            sender_chat = await types.Chat._parse_channel_chat(
                 client, chats.get(peer_reaction.peer_id.channel_id)
             )
         elif isinstance(peer_reaction.peer_id, raw.types.PeerChat):
-            sender_chat = types.Chat._parse_chat_chat(
+            sender_chat = await types.Chat._parse_chat_chat(
                 client, chats.get(peer_reaction.peer_id.chat_id)
             )
 
@@ -97,7 +97,7 @@ class MessageReactionsUpdated(Object):
 
     This is the parsed form of ``UpdateMessageReactions`` from the Telegram API,
     which is sent to user accounts (as opposed to the bot-only
-    ``UpdateBotMessageReaction`` that Pyrofork already handles).
+    ``UpdateBotMessageReaction`` that kurigram already handles).
 
     Parameters:
         chat (:obj:`~pyrogram.types.Chat`):
@@ -155,7 +155,7 @@ class MessageReactionsUpdated(Object):
         self.reactions_as_tags = reactions_as_tags
 
     @staticmethod
-    def _parse(
+    async def _parse(
         client: "pyrogram.Client",
         update: "raw.types.UpdateMessageReactions",
         users: Dict[int, "raw.types.User"],
@@ -165,9 +165,9 @@ class MessageReactionsUpdated(Object):
         peer_id = utils.get_peer_id(update.peer)
         raw_peer_id = utils.get_raw_peer_id(update.peer)
         if peer_id > 0:
-            chat = types.Chat._parse_user_chat(client, users.get(raw_peer_id))
+            chat = await types.Chat._parse_user_chat(client, users.get(raw_peer_id))
         elif peer_id < 0:
-            chat = types.Chat._parse_channel_chat(client, chats.get(raw_peer_id))
+            chat = await types.Chat._parse_channel_chat(client, chats.get(raw_peer_id))
 
         msg_reactions = update.reactions
 
@@ -180,14 +180,14 @@ class MessageReactionsUpdated(Object):
         top_reactors = None
         if msg_reactions and msg_reactions.top_reactors:
             top_reactors = [
-                types.MessageReactor._parse(client, mr, users, chats)
+                await types.PaidReactor._parse(client, mr, users, chats)
                 for mr in msg_reactions.top_reactors
             ]
 
         recent_reactions = None
         if msg_reactions and msg_reactions.recent_reactions:
             recent_reactions = [
-                PeerReaction._parse(client, pr, users, chats)
+                await PeerReaction._parse(client, pr, users, chats)
                 for pr in msg_reactions.recent_reactions
             ]
 
@@ -212,9 +212,9 @@ class MessageReactionsUpdated(Object):
 def on_message_reactions_updated(filters: Filter = None, group: int = 0) -> Callable:
     """Decorator for handling ``UpdateMessageReactions`` updates.
 
-    This works like Pyrofork's built-in ``on_message_reaction_updated`` but
+    This works like kurigram's built-in ``on_message_reaction`` but
     handles the user-account ``UpdateMessageReactions`` update type, which
-    Pyrofork does not currently dispatch.
+    kurigram does not dispatch.
 
     Parameters:
         filters (:obj:`Filter`, *optional*):
@@ -241,7 +241,7 @@ def on_message_reactions_updated(filters: Filter = None, group: int = 0) -> Call
             if not isinstance(update, raw.types.UpdateMessageReactions):
                 raise pyrogram.ContinuePropagation
 
-            parsed = MessageReactionsUpdated._parse(client, update, users, chats)
+            parsed = await MessageReactionsUpdated._parse(client, update, users, chats)
 
             if filters is not None:
                 if callable(filters):

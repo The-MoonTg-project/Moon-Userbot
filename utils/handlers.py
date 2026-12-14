@@ -36,14 +36,9 @@ from pyrogram.types import (
     InputMediaPhoto,
     InputMediaVideo,
     Message,
+    ReplyParameters,
 )
-from pyrogram.utils import (
-    MAX_CHANNEL_ID,
-    MAX_USER_ID,
-    MIN_CHANNEL_ID,
-    MIN_CHAT_ID,
-    get_channel_id,
-)
+from pyrogram.utils import get_channel_id, get_peer_type
 
 from utils import prefix
 from utils.db import db
@@ -60,17 +55,8 @@ async def check_username_or_id(data: Union[str, int]) -> str:
         and data[0] != "-"
     ):
         return "channel"
-    peer_id = int(data)
-    if peer_id < 0:
-        if MIN_CHAT_ID <= peer_id:
-            return "chat"
 
-        if MIN_CHANNEL_ID <= peer_id < MAX_CHANNEL_ID:
-            return "channel"
-    elif 0 < peer_id <= MAX_USER_ID:
-        return "user"
-
-    raise ValueError(f"Peer id invalid: {peer_id}")
+    return get_peer_type(int(data))
 
 
 async def get_user_and_name(message):
@@ -922,13 +908,12 @@ class PromoteHandler:
                 self.chat_id,
                 user_id,
                 privileges=ChatPrivileges(**self.common_privileges_promote),
-                title=title,
             )
-            if len(self.cause.split()) > 1 and self.message.chat.type == "group":
+            if title:
                 await self.client.set_administrator_title(
                     self.chat_id,
                     user_id,
-                    self.cause.split(maxsplit=1)[1],
+                    title,
                 )
         except UserAdminInvalid:
             raise UserAdminInvalid()
@@ -1171,7 +1156,9 @@ class NoteSendHandler:
             await self.client.send_media_group(
                 self.message.chat.id,
                 media_grouped_list,
-                reply_to_message_id=self.message.reply_to_message.id,
+                reply_parameters=ReplyParameters(
+                    message_id=self.message.reply_to_message.id
+                ),
             )
         else:
             await self.client.send_media_group(self.message.chat.id, media_grouped_list)

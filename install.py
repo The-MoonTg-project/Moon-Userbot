@@ -14,6 +14,7 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import asyncio
 import sys
 from datetime import datetime
 
@@ -28,12 +29,8 @@ common_params = {
     "test_mode": config.test_server,
 }
 
-if __name__ == "__main__":
-    if config.session_string:
-        common_params["session_string"] = config.session_string
 
-    app = Client("my_account", **common_params)
-
+async def main():
     if config.db_type in ["mongo", "mongodb"]:
         from pymongo import MongoClient, errors
 
@@ -55,17 +52,25 @@ if __name__ == "__main__":
     else:
         restart = "cd Moon-Userbot/ && python main.py"
 
-    app.start()
-    try:
-        app.send_message(
-            "me",
-            f"<b>[{datetime.now()}] Moon-Userbot launched! \n"
-            "Channel: @moonuserbot\n"
-            "Custom modules: @moonub_modules\n"
-            "Chat: @moonub_chat\n"
-            f"For restart, enter:</b>\n"
-            f"<code>{restart}</code>",
-        )
-    except Exception as e:
-        print(f"[ERROR]: Sending Message to me failed! {e}")
-    app.stop()
+    app = Client("my_account", **common_params)
+
+    async with app:
+        try:
+            await app.send_message(
+                "me",
+                f"<b>[{datetime.now()}] Moon-Userbot launched! \n"
+                "Channel: @moonuserbot\n"
+                "Custom modules: @moonub_modules\n"
+                "Chat: @moonub_chat\n"
+                f"For restart, enter:</b>\n"
+                f"<code>{restart}</code>",
+            )
+        except Exception as e:
+            print(f"[ERROR]: Sending Message to me failed! {e}")
+
+
+if __name__ == "__main__":
+    if config.session_string:
+        common_params["session_string"] = config.session_string
+
+    asyncio.run(main())

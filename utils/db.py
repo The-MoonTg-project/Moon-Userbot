@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -24,8 +25,12 @@ from dns import resolver
 
 from utils import config
 
-resolver.default_resolver = resolver.Resolver(configure=False)
-resolver.default_resolver.nameservers = ["1.1.1.1"]
+_nameservers = [
+    ns.strip() for ns in os.environ.get("DB_NAMESERVERS", "").split(",") if ns.strip()
+]
+if _nameservers:
+    resolver.default_resolver = resolver.Resolver(configure=False)
+    resolver.default_resolver.nameservers = _nameservers
 
 
 class Database:

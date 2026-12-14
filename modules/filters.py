@@ -21,6 +21,7 @@ from pyrogram.types import (
     InputMediaPhoto,
     InputMediaVideo,
     Message,
+    ReplyParameters,
 )
 
 from utils import modules_help, prefix
@@ -115,7 +116,9 @@ async def filters_main_handler(client: Client, message: Message):
                 else:
                     media_grouped_list.append(InputMediaDocument(_.document.file_id))
         await client.send_media_group(
-            message.chat.id, media_grouped_list, reply_to_message_id=message.id
+            message.chat.id,
+            media_grouped_list,
+            reply_parameters=ReplyParameters(message_id=message.id),
         )
     else:
         await client.copy_message(

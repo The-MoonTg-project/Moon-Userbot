@@ -19,7 +19,7 @@ import random
 
 from dulwich.refs import Ref
 from pyrogram import Client, filters
-from pyrogram.types import Message
+from pyrogram.types import LinkPreviewOptions, Message
 
 from utils import gitrepo, modules_help, prefix, python_version, userbot_version
 
@@ -47,7 +47,7 @@ async def support(_, message: Message):
         f"Python version: {python_version}\n"
         f"Modules count: {len(modules_help) / 1}\n"
         f"Commands count: {commands_count}</b>",
-        disable_web_page_preview=True,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
 

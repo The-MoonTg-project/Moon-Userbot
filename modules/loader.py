@@ -22,7 +22,7 @@ import sys
 
 import aiohttp
 from pyrogram import Client, filters
-from pyrogram.types import Message
+from pyrogram.types import LinkPreviewOptions, Message
 
 from utils import modules_help, prefix
 from utils.db import db
@@ -129,7 +129,7 @@ async def loadmod(client: Client, message: Message):
                     "verified</a> modules or from the official "
                     "<a href=https://github.com/The-MoonTg-project/custom_modules>"
                     "custom_modules</a> repository are supported!</b>",
-                    disable_web_page_preview=True,
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
                 )
 
             module_name = url.split("/")[-1].split(".")[0]
@@ -169,7 +169,7 @@ async def loadmod(client: Client, message: Message):
                 "verified</a> modules or from the official "
                 "<a href=https://github.com/The-MoonTg-project/custom_modules>"
                 "custom_modules</a> repository are supported!</b>",
-                disable_web_page_preview=True,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         os.rename(file_name, f"./modules/custom_modules/{module_name}.py")
 

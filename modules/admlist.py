@@ -94,7 +94,7 @@ class Chat(Object):
         self.deactivated = deactivated
 
     @staticmethod
-    def _parse_user_chat(client, user: raw.types.User) -> "Chat":
+    async def _parse_user_chat(client, user: raw.types.User) -> "Chat":
         peer_id = user.id
 
         return Chat(
@@ -108,9 +108,11 @@ class Chat(Object):
             username=user.username,
             first_name=user.first_name,
             last_name=user.last_name,
-            photo=types.ChatPhoto._parse(client, user.photo, peer_id, user.access_hash),
+            photo=await types.ChatPhoto._parse(
+                client, user.photo, peer_id, user.access_hash
+            ),
             restrictions=types.List(
-                [types.Restriction._parse(r) for r in user.restriction_reason]
+                [types.Restriction._parse(r) for r in user.restriction_reason or []]
             )
             or None,
             dc_id=getattr(getattr(user, "photo", None), "dc_id", None),
@@ -118,14 +120,14 @@ class Chat(Object):
         )
 
     @staticmethod
-    def _parse_chat_chat(client, chat: raw.types.Chat) -> "Chat":
+    async def _parse_chat_chat(client, chat: raw.types.Chat) -> "Chat":
         peer_id = -chat.id
         return Chat(
             id=peer_id,
             type=enums.ChatType.GROUP,
             title=chat.title,
             is_creator=getattr(chat, "creator", None),
-            photo=types.ChatPhoto._parse(
+            photo=await types.ChatPhoto._parse(
                 client, getattr(chat, "photo", None), peer_id, 0
             ),
             permissions=types.ChatPermissions._parse(
@@ -140,9 +142,10 @@ class Chat(Object):
         )
 
     @staticmethod
-    def _parse_channel_chat(client, channel: raw.types.Channel) -> "Chat":
+    async def _parse_channel_chat(client, channel: raw.types.Channel) -> "Chat":
         peer_id = utils.get_channel_id(channel.id)
-        restriction_reason = getattr(channel, "restriction_reason", [])
+        # kurigram's raw types use None instead of [] for unset vectors
+        restriction_reason = getattr(channel, "restriction_reason", None) or []
 
         return Chat(
             id=peer_id,
@@ -158,7 +161,7 @@ class Chat(Object):
             is_fake=getattr(channel, "fake", None),
             title=channel.title,
             username=getattr(channel, "username", None),
-            photo=types.ChatPhoto._parse(
+            photo=await types.ChatPhoto._parse(
                 client,
                 getattr(channel, "photo", None),
                 peer_id,
@@ -179,7 +182,8 @@ class Chat(Object):
         )
 
     @staticmethod
-    def _parse(
+    @staticmethod
+    async def _parse(
         client,
         message: Union[raw.types.Message, raw.types.MessageService],
         users: dict,
@@ -191,20 +195,20 @@ class Chat(Object):
         chat_id = (peer_id or from_id) if is_chat else (from_id or peer_id)
 
         if isinstance(message.peer_id, raw.types.PeerUser):
-            return Chat._parse_user_chat(client, users[chat_id])
+            return await Chat._parse_user_chat(client, users[chat_id])
 
         if isinstance(message.peer_id, raw.types.PeerChat):
-            return Chat._parse_chat_chat(client, chats[chat_id])
+            return await Chat._parse_chat_chat(client, chats[chat_id])
 
-        return Chat._parse_channel_chat(client, chats[chat_id])
+        return await Chat._parse_channel_chat(client, chats[chat_id])
 
     @staticmethod
-    def _parse_dialog(client, peer, users: dict, chats: dict):
+    async def _parse_dialog(client, peer, users: dict, chats: dict):
         if isinstance(peer, raw.types.PeerUser):
-            return Chat._parse_user_chat(client, users[peer.user_id])
+            return await Chat._parse_user_chat(client, users[peer.user_id])
         if isinstance(peer, raw.types.PeerChat):
-            return Chat._parse_chat_chat(client, chats[peer.chat_id])
-        return Chat._parse_channel_chat(client, chats[peer.channel_id])
+            return await Chat._parse_chat_chat(client, chats[peer.chat_id])
+        return await Chat._parse_channel_chat(client, chats[peer.channel_id])
 
 
 class Dialog(Object):
@@ -229,9 +233,9 @@ class Dialog(Object):
         self.is_pinned = is_pinned
 
     @staticmethod
-    def _parse(client, dialog: "raw.types.Dialog", messages, users, chats) -> "Dialog":
+    async def _parse(client, dialog: "raw.types.Dialog", messages, users, chats) -> "Dialog":
         return Dialog(
-            chat=Chat._parse_dialog(client, dialog.peer, users, chats),
+            chat=await Chat._parse_dialog(client, dialog.peer, users, chats),
             top_message=messages.get(utils.get_peer_id(dialog.peer)),
             unread_messages_count=dialog.unread_count,
             unread_mentions_count=dialog.unread_mentions_count,
@@ -273,7 +277,9 @@ async def get_dialogs(
         for dialog in r.dialogs:
             if not isinstance(dialog, raw.types.Dialog):
                 continue
-            dialogs.append(Dialog._parse(self, dialog, messages, users, chats))
+            dialogs.append(
+                await Dialog._parse(self, dialog, messages, users, chats)
+            )
         if not dialogs:
             return
         last = dialogs[-1]

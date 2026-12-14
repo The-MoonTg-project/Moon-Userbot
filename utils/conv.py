@@ -179,7 +179,9 @@ class Conversation:
             text=text,
             parse_mode=parse_mode,
             entities=entities,
-            disable_web_page_preview=disable_web_page_preview,
+            link_preview_options=types.LinkPreviewOptions(
+                is_disabled=disable_web_page_preview
+            ),
             disable_notification=disable_notification,
             reply_to_message_id=reply_to_message_id,
             schedule_date=schedule_date,

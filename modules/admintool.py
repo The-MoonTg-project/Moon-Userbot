@@ -24,7 +24,7 @@ from pyrogram.errors import (
     UserAdminInvalid,
 )
 from pyrogram.raw import functions
-from pyrogram.types import ChatPermissions, Message
+from pyrogram.types import ChatPermissions, LinkPreviewOptions, Message
 
 from utils import modules_help, prefix
 from utils.db import db
@@ -118,7 +118,7 @@ async def admintool_handler(_, message: Message):
                 message.new_chat_members[0],
                 message.chat,
             ),
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
 
     raise ContinuePropagation
