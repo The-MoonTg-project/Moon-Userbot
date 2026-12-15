@@ -1,6 +1,12 @@
 *.session
+*.session-journal
+*.session-old
 .github/
 .idx/
+.git/
+.venv/
+__pycache__/
 string_gen.py
 *install\.(sh|py)
 .deepsource.toml
+.ruff_cache/
