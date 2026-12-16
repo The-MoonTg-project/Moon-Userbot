@@ -20,6 +20,7 @@ from datetime import datetime
 import humanize
 from pyrogram import Client, filters
 from pyrogram.types import Message
+from pyrogram.types import ReplyParameters
 
 from utils import modules_help, prefix
 from utils.db import db
@@ -76,7 +77,7 @@ async def collect_afk_messages(bot: Client, message: Message):
             await bot.send_message(
                 chat_id=GetChatID(message),
                 text=text,
-                reply_to_message_id=ReplyCheck(message),
+                reply_parameters=ReplyParameters(message_id=ReplyCheck(message)),
             )
             CHAT_TYPE[GetChatID(message)] = 1
             return
@@ -92,7 +93,7 @@ async def collect_afk_messages(bot: Client, message: Message):
                 await bot.send_message(
                     chat_id=GetChatID(message),
                     text=text,
-                    reply_to_message_id=ReplyCheck(message),
+                    reply_parameters=ReplyParameters(message_id=ReplyCheck(message)),
                 )
             elif CHAT_TYPE[GetChatID(message)] > 50:
                 return
@@ -106,7 +107,7 @@ async def collect_afk_messages(bot: Client, message: Message):
                 await bot.send_message(
                     chat_id=GetChatID(message),
                     text=text,
-                    reply_to_message_id=ReplyCheck(message),
+                    reply_parameters=ReplyParameters(message_id=ReplyCheck(message)),
                 )
 
         CHAT_TYPE[GetChatID(message)] += 1

@@ -1169,7 +1169,7 @@ class NoteSendHandler:
                 self.message.chat.id,
                 int(find_note["CHAT_ID"]),
                 int(find_note["MESSAGE_ID"]),
-                reply_to_message_id=self.message.reply_to_message.id,
+                reply_parameters=ReplyParameters(message_id=self.message.reply_to_message.id),
             )
         else:
             await self.client.copy_message(

@@ -20,7 +20,7 @@ from io import BytesIO
 import aiohttp
 from PIL import Image
 from pyrogram import Client, enums, filters
-from pyrogram.types import Message
+from pyrogram.types import Message, ReplyParameters
 
 from utils import modules_help, prefix
 from utils.config import leonardo_key
@@ -204,7 +204,9 @@ async def rmbg(client: Client, message: Message):
         with io.BytesIO(r_content) as remove_bg_image:
             remove_bg_image.name = "BG_rem.png"
             await client.send_document(
-                message.chat.id, remove_bg_image, reply_to_message_id=message.id
+                message.chat.id,
+                remove_bg_image,
+                reply_parameters=ReplyParameters(message_id=message.id),
             )
         end = datetime.now()
         ms = (end - start).seconds

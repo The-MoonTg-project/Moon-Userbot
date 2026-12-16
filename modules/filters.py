@@ -125,7 +125,7 @@ async def filters_main_handler(client: Client, message: Message):
             message.chat.id,
             int(value["CHAT_ID"]),
             int(value["MESSAGE_ID"]),
-            reply_to_message_id=message.id,
+            reply_parameters=ReplyParameters(message_id=message.id),
         )
     raise ContinuePropagation
 

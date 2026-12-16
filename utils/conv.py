@@ -183,7 +183,11 @@ class Conversation:
                 is_disabled=disable_web_page_preview
             ),
             disable_notification=disable_notification,
-            reply_to_message_id=reply_to_message_id,
+            reply_parameters=(
+                types.ReplyParameters(message_id=reply_to_message_id)
+                if reply_to_message_id
+                else None
+            ),
             schedule_date=schedule_date,
         )
         self._message_ids.append(sent.id)
