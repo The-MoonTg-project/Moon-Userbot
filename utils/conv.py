@@ -15,7 +15,6 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import asyncio
-from collections import OrderedDict
 from typing import Dict, List, Optional, Union
 
 from pyrogram import Client, filters, types
@@ -68,19 +67,17 @@ class Conversation:
             self._handler, filters.chat(self._chat_id)
         )
 
-        if -999 not in self.client.dispatcher.groups:
-            new_groups = OrderedDict(self.client.dispatcher.groups)
-            new_groups[-999] = []
-            self.client.dispatcher.groups = new_groups
-
-        self.client.dispatcher.groups[-999].append(self._handler_object)
+        # Group -999 must run before every other handler. Kurigram's
+        # dispatcher keeps groups sorted, so a plain add_handler is
+        # enough and no manual group ordering is needed.
+        self.client.add_handler(self._handler_object, -999)
 
         await asyncio.sleep(0)
 
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
-        self.client.dispatcher.groups[-999].remove(self._handler_object)
+        self.client.remove_handler(self._handler_object, -999)
 
         if self.delete_at_end:
             await self.client.delete_messages(self._chat_id, self._message_ids)
