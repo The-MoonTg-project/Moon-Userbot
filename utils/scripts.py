@@ -527,7 +527,10 @@ async def unload_module(module_name: str, client: Client) -> bool:
     for _name, obj in vars(module).items():
         if isinstance(getattr(obj, "handlers", []), list):
             for handler, group in getattr(obj, "handlers", []):
-                client.remove_handler(handler, group)
+                try:
+                    client.remove_handler(handler, group)
+                except ValueError:
+                    pass
 
     modules_help.pop(module_name, None)
     del sys.modules[path]
