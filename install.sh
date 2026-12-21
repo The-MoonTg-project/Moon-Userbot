@@ -196,6 +196,10 @@ if [[ $port = "" ]]; then
   port=8000
 fi
 
+printf "Set a PIN to protect the web panel (optional)\n"
+printf "Leave empty for no PIN\n"
+read -r -p "WEB_PIN > " web_pin
+
 while true; do
   # Prompt for database type and database URL if MongoDB is selected
   printf "${YELLOW}Choose database type:${NC}\n" # skipcq
@@ -265,6 +269,7 @@ GEMINI_KEY=${gemini_key}
 COHERE_KEY=${cohere_key}
 PM_LIMIT=${pm_limit}
 SECOND_SESSION=${second_session}
+WEB_PIN=${web_pin}
 EOL
 
 # Adjust the ownership of the Moon-Userbot directory

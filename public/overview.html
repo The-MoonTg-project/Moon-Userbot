@@ -1,3 +1,19 @@
+
+<style>
+.card .info-row.no-divider { border-bottom: none; }
+.card .restart-footer {
+    justify-content: space-between; align-items: center; gap: 14px;
+    margin-top: 0; padding-top: 16px; border-top: 1px solid var(--border-soft);
+}
+.restart-title { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.restart-sub { font-size: 0.75rem; color: var(--text-faint); margin-top: 1px; }
+.restart-form { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.restart-confirm { display: flex; align-items: center; gap: 8px; }
+.restart-form [hidden] { display: none !important; }
+.restart-form .btn svg { width: 16px; height: 16px; transition: transform 0.4s ease; }
+.restart-form .btn-secondary:hover svg { transform: rotate(-180deg); }
+@media (max-width: 480px) { .restart-sub { display: none; } }
+</style>
 %if message:
 <div class="alert alert-{{message_type}}" {{!'id="restart-alert"' if restart else ''}}>{{message}}</div>
 %end
@@ -75,14 +91,22 @@
 
         <div class="info-row"><span>Uptime</span><span id="uptime-value">{{uptime}}</span></div>
         <div class="info-row"><span>Total Modules</span><span>{{module_count}}</span></div>
-        <div class="info-row"><span>Built-in / Custom</span><span>{{builtin_count}} / {{custom_count}}</span></div>
+        <div class="info-row no-divider"><span>Built-in / Custom</span><span>{{builtin_count}} / {{custom_count}}</span></div>
 
-        <div class="card-footer">
-            <form method="POST" action="/restart" style="display:inline;">
-                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Restart the userbot?')">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        <div class="card-footer restart-footer">
+            <div class="restart-info">
+                <div class="restart-title" id="restart-title">Restart userbot</div>
+                <div class="restart-sub" id="restart-sub">Reloads all modules and reconnects</div>
+            </div>
+            <form method="POST" action="/restart" class="restart-form" id="restart-form">
+                <button type="button" class="btn btn-secondary" id="restart-ask">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                     Restart
                 </button>
+                <div class="restart-confirm" id="restart-confirm" hidden>
+                    <button type="button" class="btn btn-secondary" id="restart-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="restart-go">Confirm</button>
+                </div>
             </form>
         </div>
     </div>
@@ -154,7 +178,10 @@
     }
 
     function poll() {
-        fetch('/api/stats').then(function (res) { return res.json(); }).then(function (data) {
+        fetch('/api/stats').then(function (res) {
+            if (res.status === 401) { window.location.href = '/login'; throw new Error('locked'); }
+            return res.json();
+        }).then(function (data) {
             cpuHistory.push(data.cpu_percent);
             if (cpuHistory.length > maxPoints) cpuHistory.shift();
             render();
@@ -213,5 +240,23 @@
 
     window.__moonCleanup = window.__moonCleanup || [];
     window.__moonCleanup.push(function () { clearInterval(pollIntervalId); });
+})();
+</script>
+
+<script>
+(function () {
+    var ask = document.getElementById('restart-ask');
+    var box = document.getElementById('restart-confirm');
+    var cancel = document.getElementById('restart-cancel');
+    var title = document.getElementById('restart-title');
+    var sub = document.getElementById('restart-sub');
+    if (!ask) return;
+    function setConfirm(on) {
+        ask.hidden = on; box.hidden = !on;
+        title.textContent = on ? 'Restart the userbot?' : 'Restart userbot';
+        sub.textContent = on ? 'The panel will be unavailable for a few seconds' : 'Reloads all modules and reconnects';
+    }
+    ask.addEventListener('click', function () { setConfirm(true); });
+    cancel.addEventListener('click', function () { setConfirm(false); });
 })();
 </script>

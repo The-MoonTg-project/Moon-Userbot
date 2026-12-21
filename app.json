@@ -23,6 +23,10 @@
       "value": "4",
       "required": true
     },
+    "WEB_PIN": {
+      "description": "Optional PIN required to open the web panel. Leave empty to disable.",
+      "required": false
+    },
     "SECOND_SESSION": {
       "description": "Pyrorogram v2 session string for music bot, only fill this if you want to use music bot feature",
       "required": false
