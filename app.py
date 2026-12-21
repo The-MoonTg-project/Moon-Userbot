@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import os
 import platform
 import threading
@@ -5,8 +7,9 @@ import time
 from datetime import timedelta
 
 import psutil
-from bottle import Bottle, SimpleTemplate, redirect, request, response
+from bottle import Bottle, HTTPResponse, SimpleTemplate, redirect, request, response
 
+from utils import config
 from utils.scripts import restart
 
 bottle_app = Bottle()
@@ -14,6 +17,122 @@ bottle_app = Bottle()
 BASE_PATH = os.path.abspath(os.getcwd())
 PUBLIC_PATH = os.path.join(BASE_PATH, "public")
 START_TIME = time.time()
+
+COOKIE_NAME = "moon_panel"
+IDLE_TIMEOUT = 30 * 60
+MAX_ATTEMPTS = 5
+LOCKOUT_SECONDS = 300
+_failed = {}
+
+
+def pin_enabled():
+    return bool(config.web_pin)
+
+
+def _sign_timestamp(ts):
+    return hmac.new(
+        config.web_pin.encode(),
+        f"moon-web-panel-session:{ts}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _set_session_cookie():
+    ts = int(time.time())
+    response.set_cookie(
+        COOKIE_NAME,
+        f"{ts}.{_sign_timestamp(ts)}",
+        max_age=IDLE_TIMEOUT,
+        path="/",
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def is_authenticated():
+    if not pin_enabled():
+        return True
+    cookie = request.get_cookie(COOKIE_NAME) or ""
+    ts_str, _, sig = cookie.partition(".")
+    if not ts_str.isdigit():
+        return False
+    ts = int(ts_str)
+    if not hmac.compare_digest(sig, _sign_timestamp(ts)):
+        return False
+    return time.time() - ts <= IDLE_TIMEOUT
+
+
+def _client_ip():
+    return request.environ.get("REMOTE_ADDR", "unknown")
+
+
+def _lock_remaining(ip):
+    entry = _failed.get(ip)
+    if not entry:
+        return 0
+    count, first = entry
+    elapsed = time.time() - first
+    if elapsed > LOCKOUT_SECONDS:
+        _failed.pop(ip, None)
+        return 0
+    return int(LOCKOUT_SECONDS - elapsed) if count >= MAX_ATTEMPTS else 0
+
+
+@bottle_app.hook("before_request")
+def require_pin():
+    if not pin_enabled() or request.path == "/login":
+        return
+    if is_authenticated():
+        if not request.path.startswith("/api/"):
+            _set_session_cookie()
+        return
+    if request.path.startswith("/api/"):
+        raise HTTPResponse(
+            body='{"error": "unauthorized"}',
+            status=401,
+            headers={"Content-Type": "application/json"},
+        )
+    redirect("/login")
+
+
+def render_login(error=""):
+    with open(os.path.join(PUBLIC_PATH, "login.html")) as f:
+        return SimpleTemplate(f.read()).render(error=error)
+
+
+@bottle_app.get("/login")
+def login_page():
+    if is_authenticated():
+        return redirect("/")
+    return render_login()
+
+
+@bottle_app.post("/login")
+def login_submit():
+    if not pin_enabled():
+        return redirect("/")
+    ip = _client_ip()
+    wait = _lock_remaining(ip)
+    if wait:
+        response.status = 429
+        return render_login(f"Too many attempts. Try again in {wait // 60 + 1} min.")
+
+    pin = request.forms.get("pin", "")
+    if hmac.compare_digest(pin.encode(), config.web_pin.encode()):
+        _failed.pop(ip, None)
+        _set_session_cookie()
+        return redirect("/")
+
+    count, first = _failed.get(ip, (0, time.time()))
+    _failed[ip] = (count + 1, first)
+    response.status = 401
+    return render_login("Incorrect PIN")
+
+
+@bottle_app.get("/logout")
+def logout():
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return redirect("/login" if pin_enabled() else "/")
 
 
 def get_stats():

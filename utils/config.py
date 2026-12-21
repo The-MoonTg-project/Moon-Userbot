@@ -37,3 +37,5 @@ modules_repo_branch = os.getenv(
 )
 
 port = int(os.getenv("PORT", env.int("PORT", 8000)))
+
+web_pin = os.getenv("WEB_PIN", env.str("WEB_PIN", "")).strip()
